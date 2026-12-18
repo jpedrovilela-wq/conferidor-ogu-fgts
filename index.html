@@ -17,14 +17,19 @@
       <fieldset class="selector">
       <legend>Conjunto de dados</legend>
       <label><input type="radio" name="familia" value="casa-civil" checked /> <span>Dados Casa Civil</span><small>OGU, FGTS e Reforma Casa Brasil</small></label>
-      <label><input type="radio" name="familia" value="prioritarios" /> <span>Dados Prioritários</span><small>Empreendimentos e entregas por agente</small></label>
+      <label><input type="radio" name="familia" value="ftp" /> <span>Dados FTP</span><small>Dados Prioritários e Reforma Casa Brasil</small></label>
       </fieldset>
       <fieldset id="opcoes-casa-civil" class="selector secondary-selector"><legend>Rotina Casa Civil</legend><label><input type="radio" name="rotina" value="ogu" /> <span>OGU</span><small>Empreendimentos</small></label><label><input type="radio" name="rotina" value="fgts" checked /> <span>FGTS</span><small>Contratações</small></label><label><input type="radio" name="rotina" value="rcb" /> <span>Reforma Casa Brasil</span><small>Contratações</small></label></fieldset>
-      <fieldset id="opcoes-prioritarios" class="selector secondary-selector hidden"><legend>Agente financeiro</legend><label><input type="radio" name="rotina" value="prioritarios-caixa" checked /> <span>CAIXA</span><small>Empreendimentos e entregas</small></label><label><input type="radio" name="rotina" value="prioritarios-bb" /> <span>Banco do Brasil</span><small>Empreendimentos e entregas</small></label></fieldset>
+      <fieldset id="opcoes-ftp" class="selector secondary-selector hidden">
+        <legend>Rotina FTP</legend>
+        <label><input type="radio" name="rotina-ftp" value="prioritarios" checked /> <span>Dados Prioritários</span><small>Empreendimentos e entregas por agente</small></label>
+        <label><input type="radio" name="rotina-ftp" value="rcb-ftp" /> <span>Reforma Casa Brasil</span><small>Contratações e verificação de CPF duplicado</small></label>
+      </fieldset>
+      <fieldset id="opcoes-prioritarios" class="selector secondary-selector hidden"><legend>Agente financeiro</legend><label><input type="radio" name="agente" value="prioritarios-caixa" checked /> <span>CAIXA</span><small>Empreendimentos e entregas</small></label><label><input type="radio" name="agente" value="prioritarios-bb" /> <span>Banco do Brasil</span><small>Empreendimentos e entregas</small></label></fieldset>
       <p id="arquivo-origem" class="intro file-hint"><strong>Arquivo esperado:</strong> envie o CSV ou TXT extraído de <code>view_exportar_fgts_casa_civil</code>.</p>
     </section>
   </main>
   <iframe id="rotina" title="Rotina de conferência FGTS" src="fgts.html"></iframe>
-  <script src="hub.js?v=7"></script>
+  <script src="hub.js?v=9"></script>
 </body>
 </html>

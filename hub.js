@@ -1,5 +1,36 @@
-const frame=document.getElementById('rotina'),notice=document.getElementById('arquivo-origem'),civil=document.getElementById('opcoes-casa-civil'),priority=document.getElementById('opcoes-prioritarios');
-const routes={ogu:'ogu.html',fgts:'fgts.html',rcb:'rcb.html?v=5','prioritarios-caixa':'prioritarios.html?v=7&agente=caixa','prioritarios-bb':'prioritarios.html?v=7&agente=bb'};
-const labels={ogu:'OGU',fgts:'FGTS',rcb:'Reforma Casa Brasil','prioritarios-caixa':'Dados Prioritários — CAIXA','prioritarios-bb':'Dados Prioritários — Banco do Brasil'};
-function setRoutine(value){frame.src=routes[value];frame.title=`Rotina de conferência ${labels[value]}`;notice.innerHTML=value==='ogu'?'<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_ogu_casa_civil</code>.':value==='fgts'?'<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_fgts_casa_civil</code>.':value==='rcb'?'<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_rcb_casa_civil</code>.':`<strong>Dados Prioritários:</strong> selecione Empreendimentos ou Entregas de <code>${value.endsWith('bb')?'202606_SNH_PMCMV_DADOS_PRIORITARIOS_AF_BB':'SNH_PMCMV_DADOS_PRIORITARIOS_AF_CAIXA'}</code>.`;}
-document.querySelectorAll('input[name="familia"]').forEach(i=>i.onchange=()=>{const p=i.value==='prioritarios';civil.classList.toggle('hidden',p);priority.classList.toggle('hidden',!p);const selected=document.querySelector(`input[name="rotina"]${p?'[value="prioritarios-caixa"]':'[value="fgts"]'}`);selected.checked=true;setRoutine(selected.value)});document.querySelectorAll('input[name="rotina"]').forEach(i=>i.onchange=()=>setRoutine(i.value));setRoutine('fgts');
+const frame = document.getElementById('rotina');
+const notice = document.getElementById('arquivo-origem');
+const civil = document.getElementById('opcoes-casa-civil');
+const ftp = document.getElementById('opcoes-ftp');
+const agents = document.getElementById('opcoes-prioritarios');
+
+const routines = {
+  ogu: ['ogu.html', 'OGU', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_ogu_casa_civil</code>.'],
+  fgts: ['fgts.html', 'FGTS', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_fgts_casa_civil</code>.'],
+  rcb: ['rcb.html?v=6', 'Reforma Casa Brasil — Casa Civil', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_rcb_casa_civil</code>.'],
+  'rcb-ftp': ['rcb.html?v=7&origem=ftp', 'Reforma Casa Brasil — FTP', '<strong>Arquivo esperado:</strong> CSV ou TXT no leiaute PMCMV_REFORMAS_MCID.'],
+  'prioritarios-caixa': ['prioritarios.html?v=7&agente=caixa', 'Dados Prioritários — CAIXA', '<strong>Dados Prioritários:</strong> selecione Empreendimentos ou Entregas de <code>SNH_PMCMV_DADOS_PRIORITARIOS_AF_CAIXA</code>.'],
+  'prioritarios-bb': ['prioritarios.html?v=7&agente=bb', 'Dados Prioritários — Banco do Brasil', '<strong>Dados Prioritários:</strong> selecione Empreendimentos ou Entregas de <code>202606_SNH_PMCMV_DADOS_PRIORITARIOS_AF_BB</code>.']
+};
+
+function selected(name) {
+  return document.querySelector(`input[name="${name}"]:checked`).value;
+}
+
+function updateRoutine() {
+  const isFtp = selected('familia') === 'ftp';
+  const ftpRoutine = selected('rotina-ftp');
+  const showAgents = isFtp && ftpRoutine === 'prioritarios';
+  civil.classList.toggle('hidden', isFtp);
+  ftp.classList.toggle('hidden', !isFtp);
+  agents.classList.toggle('hidden', !showAgents);
+
+  const routine = isFtp ? (showAgents ? selected('agente') : ftpRoutine) : selected('rotina');
+  const [path, label, hint] = routines[routine];
+  if (frame.getAttribute('src') !== path) frame.src = path;
+  frame.title = `Rotina de conferência ${label}`;
+  notice.innerHTML = hint;
+}
+
+document.querySelector('.selection-panel').addEventListener('change', updateRoutine);
+updateRoutine();
