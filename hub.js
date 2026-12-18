@@ -7,8 +7,8 @@ const agents = document.getElementById('opcoes-prioritarios');
 const routines = {
   ogu: ['ogu.html', 'OGU', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_ogu_casa_civil</code>.'],
   fgts: ['fgts.html', 'FGTS', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_fgts_casa_civil</code>.'],
-  rcb: ['rcb.html?v=6', 'Reforma Casa Brasil — Casa Civil', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_rcb_casa_civil</code>.'],
-  'rcb-ftp': ['rcb.html?v=7&origem=ftp', 'Reforma Casa Brasil — FTP', '<strong>Arquivo esperado:</strong> CSV ou TXT no leiaute PMCMV_REFORMAS_MCID.'],
+  rcb: ['rcb.html?v=10', 'Reforma Casa Brasil — Casa Civil', '<strong>Arquivo esperado:</strong> CSV ou TXT extraído de <code>view_exportar_rcb_casa_civil</code>.'],
+  'rcb-ftp': ['rcb.html?v=10&origem=ftp', 'Reforma Casa Brasil — FTP', '<strong>Arquivo esperado:</strong> CSV ou TXT no leiaute PMCMV_REFORMAS_MCID.'],
   'prioritarios-caixa': ['prioritarios.html?v=7&agente=caixa', 'Dados Prioritários — CAIXA', '<strong>Dados Prioritários:</strong> selecione Empreendimentos ou Entregas de <code>SNH_PMCMV_DADOS_PRIORITARIOS_AF_CAIXA</code>.'],
   'prioritarios-bb': ['prioritarios.html?v=7&agente=bb', 'Dados Prioritários — Banco do Brasil', '<strong>Dados Prioritários:</strong> selecione Empreendimentos ou Entregas de <code>202606_SNH_PMCMV_DADOS_PRIORITARIOS_AF_BB</code>.']
 };

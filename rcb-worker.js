@@ -8,15 +8,24 @@ const FTP_COLUMNS = [
   'PC_TAXA_JUROS_NOMINAL_INICIAL', 'VR_EVENTO', 'VR_RECURSO_PROPRIO',
   'VR_INVESTIMENTO', 'DT_EVENTO', 'PZ_FINANCIAMENTO'
 ];
+const FTP_COMPLETENESS_COLUMNS = [
+  'ED_CEP_IMOVEL_GARANTIA', 'NU_DDD', 'NU_CELULAR',
+  'DE_MELHORIA_1', 'DE_MELHORIA_2', 'DE_MELHORIA_3', 'IC_SEGUNDA_FOTO'
+];
+const FTP_IBGE_6 = 'CO_MUNICIPIO_IBGE';
+const FTP_IBGE_7 = 'CO_MUNICIPIO_IBGE_COMPLETO';
 const FTP_CPF = 'NU_CPF_CNPJ_MUTUARIO';
 const STATES_BY_SIGLA = new Map(Object.entries(STATES).map(([name, [sigla, , region]]) =>
   [sigla, {name, region}]
 ));
 
 function ftpColumns(headers) {
-  const missing = FTP_COLUMNS.filter(name => name && !headers.includes(name));
+  const missing = FTP_COLUMNS.filter(name => name && name !== FTP_IBGE_6 && !headers.includes(name));
   if (missing.length) throw new Error('Cabeçalhos obrigatórios ausentes: ' + missing.join(', '));
-  return [...FTP_COLUMNS, FTP_CPF].map(name => headers.indexOf(name));
+  if (!headers.includes(FTP_IBGE_6) && !headers.includes(FTP_IBGE_7)) {
+    throw new Error('Informe ao menos uma coluna de IBGE: ' + FTP_IBGE_6 + ' ou ' + FTP_IBGE_7 + '.');
+  }
+  return [...FTP_COLUMNS, FTP_CPF, FTP_IBGE_7].map(name => headers.indexOf(name));
 }
 
 function ftpRow(cells, indexes) {
@@ -107,7 +116,9 @@ function cpfColumn(headers) {
 }
 self.onmessage=async event=>{if(event.data.type!=='process')return;try{const {file,checkCpf}=event.data,rows=[],summary={};
 const seenCpf = checkCpf ? new Map() : null;
-let cpfIndex, ftpIndexes;let headerMap,records=0,impeditivos=0,atencoes=0,firstReference='',currentLine=0;
+const emptyColumns = new Map();
+const territorial = {6: {matches: 0, findings: []}, 7: {matches: 0, findings: []}};
+let cpfIndex, ftpIndexes, missingCpf = false;let headerMap,records=0,impeditivos=0,atencoes=0,firstReference='',currentLine=0;
 const add=(cells,rule,level,actual,expected)=>{const get=h=>cells[headerMap[h]]??'';rows.push([currentLine,rule,level,actual??'',expected??'',clean(get(HEADERS[6])),clean(get(HEADERS[5])),clean(get(HEADERS[0]))]);summary[`${rule}|${level}`]=(summary[`${rule}|${level}`]||0)+1;if(level==='IMPEDITIVO')impeditivos++;else atencoes++;};
 function checkDuplicateCpf(cells, line) {
   const raw = clean(cells[cpfIndex]);
@@ -136,10 +147,72 @@ function checkDuplicateCpf(cells, line) {
   log(line, metadata, first.line);
 }
 
-const check=(cells,line)=>{records++;currentLine=line;if (seenCpf) checkDuplicateCpf(cells, line);const get=h=>cells[headerMap[h]]??'';const ref=date(get(HEADERS[0])),generation=date(get(HEADERS[1])),ibge=clean(get(HEADERS[2])).replace(/\D/g,'');
+function ibgeMatch(code, digits, name, uf) {
+  if (code.length !== digits || !/^\d+$/.test(code) || typeof IBGE_MUNICIPIOS === 'undefined') return null;
+  // A base territorial indexa os municípios pelos seis primeiros dígitos.
+  const official = IBGE_MUNICIPIOS[code.slice(0, 6)];
+  if (!official) return null;
+  const nameMatches = name === municipality(official[0]);
+  const ufMatches = uf === official[1];
+  return {code, digits, official, nameMatches, ufMatches, score: Number(nameMatches) + Number(ufMatches)};
+}
+
+function checkIbge(cells, code, digits, rawName, rawUf) {
+  const match = ibgeMatch(code, digits, municipality(rawName), norm(rawUf));
+  const bucket = ftpIndexes ? territorial[digits] : null;
+  const record = (rule, actual, expected) => {
+    const label = bucket && code ? expected + ' (código analisado: ' + code + ')' : expected;
+    if (!bucket) {
+      add(cells, rule, 'IMPEDITIVO', actual, label);
+      return;
+    }
+    bucket.findings.push([currentLine, rule, 'IMPEDITIVO', actual, label,
+      clean(cells[6]), clean(cells[5]), clean(cells[0])]);
+  };
+
+  if (match) {
+    if (bucket && match.score === 2) bucket.matches++;
+    if (!match.nameMatches) record('Município não corresponde ao Código IBGE.', rawName, match.official[0]);
+    if (!match.ufMatches) record('Sigla da UF não corresponde ao Código IBGE.', rawUf, match.official[1]);
+    return;
+  }
+
+  const expected = 'Código IBGE municipal de ' + digits + ' dígitos.';
+  if (!code) {
+    record('Código IBGE de ' + digits + ' dígitos vazio', '', expected);
+  } else if (code.length !== digits || !/^\d+$/.test(code)) {
+    const rule = digits === 6 ? 'Código IBGE deve possuir 6 dígitos numéricos.' : 'Código IBGE completo deve possuir 7 dígitos numéricos.';
+    record(rule, code, expected);
+  } else {
+    record('Código IBGE não foi localizado na base territorial DTB 2024.', code, 'Código municipal existente na DTB 2024.');
+  }
+}
+
+function finalizeIbge() {
+  if (!ftpIndexes) return null;
+  const has6 = ftpIndexes[2] >= 0;
+  const has7 = ftpIndexes[HEADERS.length + 1] >= 0;
+  const digits = has7 && (!has6 || territorial[7].matches > territorial[6].matches) ? 7 : 6;
+  for (const finding of territorial[digits].findings) {
+    rows.push(finding);
+    const key = finding[1] + '|IMPEDITIVO';
+    summary[key] = (summary[key] || 0) + 1;
+    impeditivos++;
+  }
+  return {
+    column: digits === 6 ? FTP_IBGE_6 : FTP_IBGE_7,
+    matches6: has6 ? territorial[6].matches : null,
+    matches7: has7 ? territorial[7].matches : null
+  };
+}
+
+const check=(cells,line)=>{records++;currentLine=line;if (seenCpf && !missingCpf) checkDuplicateCpf(cells, line);const get=h=>cells[headerMap[h]]??'';const ref=date(get(HEADERS[0])),generation=date(get(HEADERS[1])),ibge=clean(get(HEADERS[2]));
 if(!ref)add(cells,'Data de Referência deve estar no formato DD/MM/AAAA e representar data válida.','IMPEDITIVO',get(HEADERS[0]),'DD/MM/AAAA.');else if(!firstReference)firstReference=clean(get(HEADERS[0]));
 if(!generation)add(cells,'Data de Geração deve estar no formato DD/MM/AAAA e representar data válida.','IMPEDITIVO',get(HEADERS[1]),'DD/MM/AAAA.');else if(ref&&generation>new Date())add(cells,'Data de Geração não pode estar no futuro.','ATENÇÃO',get(HEADERS[1]),'Data até hoje.');
-if(!/^\d{6}$/.test(ibge))add(cells,'Código IBGE deve possuir 6 dígitos numéricos.','IMPEDITIVO',get(HEADERS[2]),'Código IBGE municipal de 6 dígitos.');else{const official=typeof IBGE_MUNICIPIOS!=='undefined'?IBGE_MUNICIPIOS[ibge]:null;if(!official)add(cells,'Código IBGE não foi localizado na base territorial DTB 2024.','IMPEDITIVO',ibge,'Código municipal existente na DTB 2024.');else{if(municipality(get(HEADERS[6]))!==municipality(official[0]))add(cells,'Município não corresponde ao Código IBGE.','IMPEDITIVO',get(HEADERS[6]),official[0]);if(norm(get(HEADERS[5]))!==official[1])add(cells,'Sigla da UF não corresponde ao Código IBGE.','IMPEDITIVO',get(HEADERS[5]),official[1]);}}
+if (!ftpIndexes || ftpIndexes[2] >= 0) checkIbge(cells, ibge, 6, get(HEADERS[6]), get(HEADERS[5]));
+if (ftpIndexes && ftpIndexes[HEADERS.length + 1] >= 0) {
+  checkIbge(cells, clean(cells[HEADERS.length + 1]), 7, get(HEADERS[6]), get(HEADERS[5]));
+}
 const state=STATES[norm(get(HEADERS[4]))];if(!state)add(cells,'UF do imóvel fora da lista de estados permitidos.','IMPEDITIVO',get(HEADERS[4]),'Nome de uma UF brasileira.');else{if(norm(get(HEADERS[5]))!==state[0])add(cells,'Sigla da UF não corresponde à UF do imóvel.','IMPEDITIVO',get(HEADERS[5]),state[0]);if(norm(get(HEADERS[3]))!==norm(state[2]))add(cells,'Região não corresponde à UF do imóvel.','IMPEDITIVO',get(HEADERS[3]),state[2]);}
 if(!['M','F'].includes(norm(get(HEADERS[7]))))add(cells,'Sigla do Sexo deve ser M ou F.','IMPEDITIVO',get(HEADERS[7]),'M ou F.');
 const monetary=[[HEADERS[8],'Valor da Renda Familiar Comprovada'],[HEADERS[10],'Valor de Avaliação do Terreno'],[HEADERS[13],'Valor do Financiamento'],[HEADERS[14],'Valor de Recursos Próprios'],[HEADERS[15],'Valor do Investimento']];const values={};monetary.forEach(([h,label])=>{const v=values[h]=number(get(h));if(!Number.isFinite(v)||v<0)add(cells,`${label} deve ser numérico e não negativo.`,'IMPEDITIVO',get(h),'Valor numérico maior ou igual a zero.');});
@@ -158,9 +231,14 @@ function onRow(cells) {
   lineNumber++;
   if (!headerRead) {
     const names = cells.map(norm);
-    if (checkCpf && names.includes(FTP_CPF)) {
+    if (checkCpf && (names.includes('DT_REFERENCIA') || names.includes(FTP_CPF))) {
       ftpIndexes = ftpColumns(names);
       cpfIndex = HEADERS.length;
+      missingCpf = !names.includes(FTP_CPF);
+      for (const name of FTP_COMPLETENESS_COLUMNS) {
+        const index = names.indexOf(name);
+        if (index >= 0) emptyColumns.set(name, index);
+      }
       headerMap = Object.fromEntries(HEADERS.map((name, index) => [name, index]));
     } else {
       const missing = HEADERS.filter(name => !names.includes(norm(name)));
@@ -172,6 +250,9 @@ function onRow(cells) {
     return;
   }
   if (cells.some(value => clean(value) !== '')) {
+    for (const [name, index] of emptyColumns) {
+      if (clean(cells[index]) !== '') emptyColumns.delete(name);
+    }
     check(ftpIndexes ? ftpRow(cells, ftpIndexes) : cells, lineNumber);
   }
 }
@@ -187,4 +268,12 @@ function push(chunk, end = false) {
   prefix = '';
 }
 const decoder = await fileDecoder(file, checkCpf);
-const reader=file.stream().getReader();let read=0,last=0;while(true){const {value,done}=await reader.read();if(done)break;read+=value.byteLength;push(decoder.decode(value,{stream:true}));if(Date.now()-last>150){last=Date.now();self.postMessage({type:'progress',records,percent:Math.min(99,Math.round(read/file.size*100))});}}push(decoder.decode(),true);input.end();if(!headerRead)throw new Error('Arquivo CSV ou TXT vazio.');self.postMessage({type:'complete',records,impeditivos,atencoes,summary,rows,reference:firstReference});}catch(error){self.postMessage({type:'error',message:error.message||'Não foi possível processar o arquivo.'});}};
+const reader=file.stream().getReader();let read=0,last=0;while(true){const {value,done}=await reader.read();if(done)break;read+=value.byteLength;push(decoder.decode(value,{stream:true}));if(Date.now()-last>150){last=Date.now();self.postMessage({type:'progress',records,percent:Math.min(99,Math.round(read/file.size*100))});}}push(decoder.decode(),true);input.end();if(!headerRead)throw new Error('Arquivo CSV ou TXT vazio.');currentLine = '';
+  if (missingCpf) add([], 'Coluna de CPF ausente no arquivo.', 'IMPEDITIVO', 'NU_CPF_CNPJ_MUTUARIO ausente.', 'Coluna necessária para conferir CPFs duplicados.');
+  if (records > 0) {
+    for (const name of emptyColumns.keys()) {
+      add([], name + ' está vazia em todos os registros.', 'IMPEDITIVO', 'Coluna sem valores preenchidos.', 'Ao menos um registro preenchido.');
+    }
+  }
+  const ibgeSelection = finalizeIbge();
+  self.postMessage({type:'complete',records,impeditivos,atencoes,summary,rows,reference:firstReference,ibgeSelection});}catch(error){self.postMessage({type:'error',message:error.message||'Não foi possível processar o arquivo.'});}};
