@@ -52,6 +52,7 @@ self.onmessage = async event => {
   if (event.data.type !== 'process') return;
   try {
     const file = await casaCivilInput(event.data.file);
+    let mixedReferences = false, invalidReferences = false;
     let headerMap, firstReference, records = 0, impeditivos = 0, atencoes = 0;
     const seen = new Set(), rows = [], summary = {};
     const add = (cells, rule, level, actual, justification) => {
@@ -66,11 +67,15 @@ self.onmessage = async event => {
       const ref = date(get(HEADERS[0])), generation = date(get(HEADERS[1])), code = clean(get(HEADERS[2])), ibge = clean(get(HEADERS[3])).replace(/\D/g, '');
       const contract = monthCode(get(HEADERS[8])), year = clean(get(HEADERS[19])), month = clean(get(HEADERS[20]));
 
+      if (!ref) invalidReferences = true;
       if (!ref) add(cells, 'Data de Referência deve estar no formato DD/MM/AAAA.', 'IMPEDITIVO', get(HEADERS[0]), 'Data inválida.');
       else {
-        const referenceKey = ref.toISOString().slice(0, 10);
+        const referenceKey = clean(get(HEADERS[0]));
         if (!firstReference) firstReference = referenceKey;
-        else if (referenceKey !== firstReference) add(cells, 'Data de Referência deve ser igual em todas as linhas.', 'IMPEDITIVO', get(HEADERS[0]), 'Data de referência divergente.');
+        else if (referenceKey !== firstReference) {
+          mixedReferences = true;
+          add(cells, 'Data de Referência deve ser igual em todas as linhas.', 'IMPEDITIVO', get(HEADERS[0]), 'Data de referência divergente.');
+        }
       }
       if (!generation) add(cells, 'Data de Geração deve estar no formato DD/MM/AAAA.', 'IMPEDITIVO', get(HEADERS[1]), 'Data inválida.');
       else if (ref && generation < ref) add(cells, 'Data de Geração não pode ser anterior à Data de Referência.', 'IMPEDITIVO', get(HEADERS[1]), 'Data de geração anterior à referência.');
@@ -153,7 +158,7 @@ self.onmessage = async event => {
     parser.push(decoder.decode());
     parser.end();
     if (!headerRead) throw new Error('Arquivo CSV ou TXT vazio.');
-    self.postMessage({ type: 'complete', records, impeditivos, aceitaveis: atencoes, summary, rows, reference: firstReference || '' });
+    self.postMessage({ type: 'complete', records, impeditivos, aceitaveis: atencoes, summary, rows, reference: firstReference || '', mixedReferences, invalidReferences, fileName: event.data.file.name });
   } catch (error) {
     self.postMessage({ type: 'error', message: error.message || 'Não foi possível processar o arquivo CSV ou TXT.' });
   }

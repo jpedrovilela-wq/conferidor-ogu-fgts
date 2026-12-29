@@ -119,6 +119,7 @@ const file=checkCpf ? event.data.file : await casaCivilInput(event.data.file);
 const seenCpf = checkCpf ? new Map() : null;
 const emptyColumns = new Map();
 const territorial = {6: {matches: 0, findings: []}, 7: {matches: 0, findings: []}};
+let mixedReferences = false, invalidReferences = false;
 let cpfIndex, ftpIndexes, missingCpf = false;let headerMap,records=0,impeditivos=0,atencoes=0,firstReference='',currentLine=0;
 const add=(cells,rule,level,actual,expected)=>{const get=h=>cells[headerMap[h]]??'';rows.push([currentLine,rule,level,actual??'',expected??'',clean(get(HEADERS[6])),clean(get(HEADERS[5])),clean(get(HEADERS[0]))]);summary[`${rule}|${level}`]=(summary[`${rule}|${level}`]||0)+1;if(level==='IMPEDITIVO')impeditivos++;else atencoes++;};
 function checkDuplicateCpf(cells, line) {
@@ -208,7 +209,9 @@ function finalizeIbge() {
 }
 
 const check=(cells,line)=>{records++;currentLine=line;if (seenCpf && !missingCpf) checkDuplicateCpf(cells, line);const get=h=>cells[headerMap[h]]??'';const ref=date(get(HEADERS[0])),generation=date(get(HEADERS[1])),ibge=clean(get(HEADERS[2]));
+if (!ref) invalidReferences = true;
 if(!ref)add(cells,'Data de Referência deve estar no formato DD/MM/AAAA e representar data válida.','IMPEDITIVO',get(HEADERS[0]),'DD/MM/AAAA.');else if(!firstReference)firstReference=clean(get(HEADERS[0]));
+else if (firstReference !== clean(get(HEADERS[0]))) mixedReferences = true;
 if(!generation)add(cells,'Data de Geração deve estar no formato DD/MM/AAAA e representar data válida.','IMPEDITIVO',get(HEADERS[1]),'DD/MM/AAAA.');else if(ref&&generation>new Date())add(cells,'Data de Geração não pode estar no futuro.','ATENÇÃO',get(HEADERS[1]),'Data até hoje.');
 if (!ftpIndexes || ftpIndexes[2] >= 0) checkIbge(cells, ibge, 6, get(HEADERS[6]), get(HEADERS[5]));
 if (ftpIndexes && ftpIndexes[HEADERS.length + 1] >= 0) {
@@ -277,4 +280,4 @@ const reader=file.stream().getReader();let read=0,last=0;while(true){const {valu
     }
   }
   const ibgeSelection = finalizeIbge();
-  self.postMessage({type:'complete',records,impeditivos,atencoes,summary,rows,reference:firstReference,ibgeSelection});}catch(error){self.postMessage({type:'error',message:error.message||'Não foi possível processar o arquivo.'});}};
+  self.postMessage({type:'complete',records,impeditivos,atencoes,summary,rows,reference:firstReference,mixedReferences,invalidReferences,fileName:event.data.file.name,ibgeSelection});}catch(error){self.postMessage({type:'error',message:error.message||'Não foi possível processar o arquivo.'});}};

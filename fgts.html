@@ -28,6 +28,10 @@
 
     <section id="resultado" class="card hidden">
       <h2>Resultado</h2>
+      <div id="referencia" hidden>
+        <p>Data de referência da base: <strong></strong><br>Arquivo: <span class="nome"></span></p>
+        <p class="comparacao"></p>
+      </div>
       <div class="metrics">
         <div><strong id="registros">0</strong><span>registros analisados</span></div>
         <div class="danger"><strong id="impeditivos">0</strong><span>ocorrências prioritárias</span></div>
@@ -45,7 +49,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="ibge-municipios.js"></script>
   <script src="casa-civil-zip.js"></script>
-  <script src="worker.js?v=2"></script>
-  <script src="app.js?v=5"></script>
+  <script src="worker.js?v=3"></script>
+  <script src="referencia.js"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
