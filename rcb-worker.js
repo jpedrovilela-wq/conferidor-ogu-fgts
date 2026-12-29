@@ -1,4 +1,4 @@
-if(typeof importScripts==='function')importScripts('ibge-municipios.js');
+if(typeof importScripts==='function')importScripts('ibge-municipios.js', 'casa-civil-zip.js');
 const HEADERS=['rcb_01_dt_referencia','rcb_02_dt_geracao','rcb_04_cod_ibge','rcb_05_região','rcb_06_uf_imovel','rcb_07_sg_uf_imovel','rcb_08_no_municipio_imovel','rcb_09_sg_sexo','rcb_10_vr_renda_familiar_comprovada','rcb_11_pc_renda_informal','rcb_12_vr_avaliacao_terreno','rcb_13_faixa_renda','rcb_14_pc_taxa_juros_nominal_inicial','rcb_15_vr_financiamento','rcb_16_vr_recurso_proprio','rcb_18_vr_investimento','rcb_19_dt_assinatura','rcb_20_pz_financiamento'];
 const STATES={ACRE:['AC','N','Norte'],ALAGOAS:['AL','NE','Nordeste'],AMAPA:['AP','N','Norte'],AMAZONAS:['AM','N','Norte'],BAHIA:['BA','NE','Nordeste'],CEARA:['CE','NE','Nordeste'],'DISTRITO FEDERAL':['DF','CO','Centro-Oeste'],'ESPIRITO SANTO':['ES','SE','Sudeste'],GOIAS:['GO','CO','Centro-Oeste'],MARANHAO:['MA','NE','Nordeste'],'MATO GROSSO':['MT','CO','Centro-Oeste'],'MATO GROSSO DO SUL':['MS','CO','Centro-Oeste'],'MINAS GERAIS':['MG','SE','Sudeste'],PARA:['PA','N','Norte'],PARAIBA:['PB','NE','Nordeste'],PARANA:['PR','S','Sul'],PERNAMBUCO:['PE','NE','Nordeste'],PIAUI:['PI','NE','Nordeste'],'RIO DE JANEIRO':['RJ','SE','Sudeste'],'RIO GRANDE DO NORTE':['RN','NE','Nordeste'],'RIO GRANDE DO SUL':['RS','S','Sul'],RONDONIA:['RO','N','Norte'],RORAIMA:['RR','N','Norte'],'SANTA CATARINA':['SC','S','Sul'],'SAO PAULO':['SP','SE','Sudeste'],SERGIPE:['SE','NE','Nordeste'],TOCANTINS:['TO','N','Norte']};
 const FTP_COLUMNS = [
@@ -114,7 +114,8 @@ function cpfColumn(headers) {
   if (candidates.length > 1) throw new Error('Foi encontrada mais de uma coluna de CPF. Mantenha apenas a coluna de CPF da contratação.');
   return candidates[0];
 }
-self.onmessage=async event=>{if(event.data.type!=='process')return;try{const {file,checkCpf}=event.data,rows=[],summary={};
+self.onmessage=async event=>{if(event.data.type!=='process')return;try{const {checkCpf}=event.data,rows=[],summary={};
+const file=checkCpf ? event.data.file : await casaCivilInput(event.data.file);
 const seenCpf = checkCpf ? new Map() : null;
 const emptyColumns = new Map();
 const territorial = {6: {matches: 0, findings: []}, 7: {matches: 0, findings: []}};

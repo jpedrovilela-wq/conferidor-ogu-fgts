@@ -1,4 +1,4 @@
-if (typeof importScripts === 'function') importScripts('ibge-municipios.js');
+if (typeof importScripts === 'function') importScripts('ibge-municipios.js', 'casa-civil-zip.js');
 
 const HEADERS = ['mcmv_fgts_01_dt_referencia','mcmv_fgts_02_dt_geracao','mcmv_fgts_03_cod_agrupamento_snh','mcmv_fgts_04_cod_ibge','mcmv_fgts_05_nome_municipio','mcmv_fgts_06_txt_programa_fed','mcmv_fgts_07_txt_modalidade','mcmv_fgts_08_txt_programa_fgts','mcmv_fgts_09_txt_dt_contratacao','mcmv_fgts_10_val_compra','mcmv_fgts_11_val_financiamento','mcmv_fgts_12_val_subsidio_fgts','mcmv_fgts_13_val_subsidio_ogu','mcmv_fgts_14_qtd_contratos','mcmv_fgts_15_txt_faixa','mcmv_fgts_16_txt_tipo_imovel','mcmv_fgts_17_txt_sigla_uf','mcmv_fgts_18_txt_uf','mcmv_fgts_19_txt_regiao','mcmv_fgts_20_txt_ano_contratacao','mcmv_fgts_21_txt_mes_contratacao','mcmv_fgts_22_txt_sigla_regiao','mcmv_fgts_23_txt_fonte_recurso'];
 const STATES = {'ACRE':['AC','N','Norte'],'ALAGOAS':['AL','NE','Nordeste'],'AMAPA':['AP','N','Norte'],'AMAZONAS':['AM','N','Norte'],'BAHIA':['BA','NE','Nordeste'],'CEARA':['CE','NE','Nordeste'],'DISTRITO FEDERAL':['DF','CO','Centro-Oeste'],'ESPIRITO SANTO':['ES','SE','Sudeste'],'GOIAS':['GO','CO','Centro-Oeste'],'MARANHAO':['MA','NE','Nordeste'],'MATO GROSSO':['MT','CO','Centro-Oeste'],'MATO GROSSO DO SUL':['MS','CO','Centro-Oeste'],'MINAS GERAIS':['MG','SE','Sudeste'],'PARA':['PA','N','Norte'],'PARAIBA':['PB','NE','Nordeste'],'PARANA':['PR','S','Sul'],'PERNAMBUCO':['PE','NE','Nordeste'],'PIAUI':['PI','NE','Nordeste'],'RIO DE JANEIRO':['RJ','SE','Sudeste'],'RIO GRANDE DO NORTE':['RN','NE','Nordeste'],'RIO GRANDE DO SUL':['RS','S','Sul'],'RONDONIA':['RO','N','Norte'],'RORAIMA':['RR','N','Norte'],'SANTA CATARINA':['SC','S','Sul'],'SAO PAULO':['SP','SE','Sudeste'],'SERGIPE':['SE','NE','Nordeste'],'TOCANTINS':['TO','N','Norte']};
@@ -51,7 +51,7 @@ function csvParser(onRow) {
 self.onmessage = async event => {
   if (event.data.type !== 'process') return;
   try {
-    const file = event.data.file;
+    const file = await casaCivilInput(event.data.file);
     let headerMap, firstReference, records = 0, impeditivos = 0, atencoes = 0;
     const seen = new Set(), rows = [], summary = {};
     const add = (cells, rule, level, actual, justification) => {

@@ -11,14 +11,14 @@
 <body>
   <main class="container">
     <h1>FGTS</h1>
-    <p class="intro">Envie o arquivo de contratações em CSV ou TXT, separado por ponto e vírgula. O arquivo original não é alterado nem enviado a um servidor; somente o relatório de inconsistências é gerado para download.</p>
+    <p class="intro">Envie o arquivo de contratações em CSV ou TXT separado por ponto e vírgula, ou em ZIP contendo uma dessas bases. O arquivo original não é alterado nem enviado a um servidor; somente o relatório de inconsistências é gerado para download.</p>
 
     <section class="card">
       <label class="drop-zone" for="arquivo">
         <span class="icon">↑</span>
-        <strong>Selecionar arquivo CSV ou TXT</strong>
+        <strong>Selecionar CSV, TXT ou ZIP</strong>
         <span>Arquivo separado por ponto e vírgula</span>
-        <input id="arquivo" type="file" accept=".csv,.txt,text/csv,text/plain" />
+        <input id="arquivo" type="file" accept=".csv,.txt,.zip,application/zip,text/csv,text/plain" />
       </label>
       <p id="arquivo-nome" class="muted">Nenhum arquivo selecionado.</p>
       <button id="processar" disabled>Conferir arquivo</button>
@@ -44,7 +44,8 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="ibge-municipios.js"></script>
-  <script src="worker.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="casa-civil-zip.js"></script>
+  <script src="worker.js?v=2"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
